@@ -37,6 +37,38 @@ def test_invalid_cookie_data_is_ignored():
     assert session.cookies.get("CASTGC") is None
 
 
+def test_submit_dk_includes_punch_nonce_protocol_fields():
+    client = ZhxgClient()
+    captured = {}
+
+    def fake_post(path, payload):
+        captured["path"] = path
+        captured["payload"] = payload
+        return {"code": "200", "data": None}
+
+    client.post = fake_post
+    client.submit_dk(
+        jd=112.933675,
+        wd=28.159553,
+        dkbc="校内住宿打卡",
+        dkdz="升华28栋南",
+        dk_nonce="nonce-123",
+        dwsj=1798555260000,
+    )
+
+    assert captured["path"] == "/qxj-padkglxx/xspadk"
+    payload = captured["payload"]
+    assert payload["jd"] == 112.933675
+    assert payload["wd"] == 28.159553
+    assert payload["dkbc"] == "校内住宿打卡"
+    assert payload["dkNonce"] == "nonce-123"
+    assert payload["dwsj"] == 1798555260000
+    # 对齐官方 H5 的其余上报字段，缺省会触发「请刷新页面后重新打卡」。
+    for key in ("dksf", "dkcs", "accuracy", "dwly", "wxCode", "sfwcdk"):
+        assert key in payload
+    assert payload["dwly"] == "navigator"
+
+
 def test_switch_exit_preserves_cookies_and_rebuilds_proxies(monkeypatch):
     client = ZhxgClient()
     original = client.session

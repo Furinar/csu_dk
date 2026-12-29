@@ -4,6 +4,7 @@ from __future__ import annotations
 import http.cookiejar
 import json
 import re
+import time
 from collections.abc import Callable
 from urllib.parse import quote
 
@@ -194,9 +195,26 @@ class ZhxgClient:
         return self.post("/qxj-padkglxx/jcqqwzsjsfndk", {"paramsData": {"jd": jd, "wd": wd, "dklb": dklb}})
 
     def submit_dk(self, jd: float, wd: float, dkbc: str, dkdz: str = "", smsy: str = "", smfj: str = "",
-                  sfwcdk: int = 0) -> dict:
+                  sfwcdk: int = 0, *, dk_nonce: str = "", dwsj: int | None = None,
+                  dksf: str = "", dkcs: str = "", accuracy: int = 20,
+                  dwly: str = "navigator", wx_code: str = "") -> dict:
+        # 对齐官方 uni-app H5 打卡页 /xspadk 的完整字段。服务端新增一次性
+        # dkNonce 与校时定位时间 dwsj 校验，缺字段会返回 code=331「请刷新页面后重新打卡」。
         return self.post("/qxj-padkglxx/xspadk", {
-            "jd": jd, "wd": wd, "dkbc": dkbc, "dkdz": dkdz, "smsy": smsy, "smfj": smfj, "sfwcdk": sfwcdk,
+            "jd": jd,
+            "wd": wd,
+            "dkbc": dkbc,
+            "dkdz": dkdz,
+            "dksf": dksf,
+            "dkcs": dkcs,
+            "dkNonce": dk_nonce,
+            "accuracy": accuracy,
+            "dwsj": int(time.time() * 1000) if dwsj is None else dwsj,
+            "dwly": dwly,
+            "wxCode": wx_code,
+            "smsy": smsy,
+            "smfj": smfj,
+            "sfwcdk": sfwcdk,
         })
 
     def month_stats(self, rq: str, dklb: str = "PA") -> dict:
