@@ -594,8 +594,25 @@ def _submit_other(client: ZhxgClient, account: dict, data: dict,
 
 def _submit_at(client: ZhxgClient, account: dict, data: dict, dklb: str,
                coord: tuple[float, float], name: str) -> tuple[CheckinStatus, str, str | None] | None:
+    dk_nonce = str(data.get("dkNonce") or "")
+    now_ms = int(time.time() * 1000)
+    # dwsj 对齐 H5：本地定位时刻 + (服务器 fwqsj - 本地接收时刻) 的时钟偏移校正。
+    dwsj = now_ms
+    fwqsj = data.get("fwqsj")
     try:
-        result = client.submit_dk(jd=coord[0], wd=coord[1], dkbc=data.get("dkbc") or "", dkdz=name)
+        if fwqsj:
+            dwsj = now_ms + (int(float(fwqsj)) - now_ms)
+    except (TypeError, ValueError):
+        dwsj = now_ms
+    try:
+        result = client.submit_dk(
+            jd=coord[0],
+            wd=coord[1],
+            dkbc=data.get("dkbc") or "",
+            dkdz=name,
+            dk_nonce=dk_nonce,
+            dwsj=dwsj,
+        )
     except (requests.RequestException, TimeoutError, ConnectionError, ExitUnreachableError) as error:
         log_event("checkin.submit_unknown", level="warning", account_id=account["id"],
                   detail=scrub_detail(str(error)))
